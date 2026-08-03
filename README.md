@@ -80,7 +80,7 @@ Dataset licenses and terms apply. This repository intentionally does not redistr
 
 ## Analyze update geometry
 
-The following command reproduces the central adapter-level diagnostic: it computes $B@A$ LoRA updates, their norms, and pairwise cosine similarities.
+The following command reproduces the central adapter-level diagnostic: it computes the LoRA updates `B @ A`, their norms, and pairwise cosine similarities.
 
 ```bash
 python -m parallel_rl.analyze_lora \
