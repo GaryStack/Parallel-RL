@@ -1,0 +1,32 @@
+# Shared settings reported in Appendix A.2 of the submitted manuscript.
+base_model: DeepSeek-R1-Distill-Qwen-1.5B
+algorithm: grpo
+lora_rank: 64
+lora_alpha: 32
+learning_rate: 3.0e-6
+num_rollouts: 16
+temperature: 0.6
+top_p: 0.95
+max_prompt_length: 512
+max_response_length: 8192
+use_kl_in_reward: false
+actor_kl_loss: false
+
+# Supply local parquet files through DATA_ROOT. Data is not redistributed here.
+tasks:
+  math:
+    train: math/train.parquet
+    validation: math/math500.parquet
+    reward: verl/verl/utils/reward_score/deepscaler_reward.py
+  science:
+    train: science/train.parquet
+    validation: science/gpqa_diamond.parquet
+    reward: null  # The compatible science verifier will be released separately.
+  code:
+    train: code/train.parquet
+    validation: code/livecodebench.parquet
+    reward: verl/verl/utils/reward_score/code_reward.py
+  logic:
+    train: logic/train.parquet
+    validation: logic/test.parquet
+    reward: verl/verl/utils/reward_score/kk.py

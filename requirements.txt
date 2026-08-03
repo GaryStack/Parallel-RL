@@ -1,0 +1,5 @@
+# Install VERL separately; its CUDA/vLLM dependency matrix is environment-specific.
+torch>=2.4
+peft>=0.14
+safetensors>=0.5
+numpy>=1.26

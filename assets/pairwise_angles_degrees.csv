@@ -1,0 +1,10 @@
+,verl/checkpoints/verl_grpo/logic_kk/adapter_model.safetensors,verl/checkpoints/verl_grpo/logic_kk/checkpoint-500/adapter_model.safetensors,verl/checkpoints/verl_grpo/logic_kk/checkpoint-750/adapter_model.safetensors,verl/checkpoints/verl_grpo/math_deepscaler/adapter_model.safetensors,verl/checkpoints/verl_grpo/math_deepscaler/checkpoint-500/adapter_model.safetensors,verl/checkpoints/verl_grpo/math_deepscaler/checkpoint-750/adapter_model.safetensors,verl/checkpoints/verl_grpo/science_am_thinking/adapter_model.safetensors,verl/checkpoints/verl_grpo/science_am_thinking/checkpoint-500/adapter_model.safetensors,verl/checkpoints/verl_grpo/science_am_thinking/checkpoint-750/adapter_model.safetensors
+verl/checkpoints/verl_grpo/logic_kk/adapter_model.safetensors,0.0000,1.0038,0.0000,89.9987,90.0000,89.9987,90.0953,90.0929,90.0953
+verl/checkpoints/verl_grpo/logic_kk/checkpoint-500/adapter_model.safetensors,1.0038,0.0000,1.0038,89.9979,89.9993,89.9979,90.0932,90.0908,90.0932
+verl/checkpoints/verl_grpo/logic_kk/checkpoint-750/adapter_model.safetensors,0.0000,1.0038,0.0000,89.9987,90.0000,89.9987,90.0953,90.0929,90.0953
+verl/checkpoints/verl_grpo/math_deepscaler/adapter_model.safetensors,89.9987,89.9979,89.9987,0.0000,0.7036,0.0000,90.1140,90.1100,90.1140
+verl/checkpoints/verl_grpo/math_deepscaler/checkpoint-500/adapter_model.safetensors,90.0000,89.9993,90.0000,0.7036,0.0000,0.7036,90.1117,90.1079,90.1117
+verl/checkpoints/verl_grpo/math_deepscaler/checkpoint-750/adapter_model.safetensors,89.9987,89.9979,89.9987,0.0000,0.7036,0.0000,90.1140,90.1100,90.1140
+verl/checkpoints/verl_grpo/science_am_thinking/adapter_model.safetensors,90.0953,90.0932,90.0953,90.1140,90.1117,90.1140,0.0000,0.7660,0.0000
+verl/checkpoints/verl_grpo/science_am_thinking/checkpoint-500/adapter_model.safetensors,90.0929,90.0908,90.0929,90.1100,90.1079,90.1100,0.7660,0.0000,0.7660
+verl/checkpoints/verl_grpo/science_am_thinking/checkpoint-750/adapter_model.safetensors,90.0953,90.0932,90.0953,90.1140,90.1117,90.1140,0.0000,0.7660,0.0000
