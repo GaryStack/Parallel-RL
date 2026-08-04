@@ -14,7 +14,7 @@ The repository is organized around this reasoning chain rather than around the f
 
 > **Preliminary release.** The entries below capture the intended end-to-end structure of the paper. Some environment-specific details, reward verifiers, and distributed execution paths still need refinement.
 
-### 1. Multi-task training paradigms behave differently
+### 1. 🔀 Multi-task training paradigms behave differently
 
 We compare **mixed-data** training (one dataset combining tasks) with **multi-stage** training (one task at a time). In the paper's four-domain setup—math, science, code, and logic—multi-stage SFT suffers a large performance collapse, while multi-stage RL remains stable and improves cumulatively.
 
@@ -28,7 +28,7 @@ PARAMETERIZATION=lora TRAIN_FILE=$DATA_ROOT/mixed/train.parquet \
 
 The output is a task-paradigm checkpoint to compare on the common evaluation suites.
 
-### 2. Single-task training transfers differently
+### 2. 🔄 Single-task training transfers differently
 
 We train on one domain and evaluate on all domains. SFT improves its target task but often damages untrained capabilities (**SFT conflicts**). RL improves the target while largely preserving or improving the others (**RL coexists**). This is the behavioral pre-experiment that motivates the rest of the paper.
 
@@ -42,7 +42,7 @@ MODEL_PATH=outputs/math EVAL_TASK=math500 EVAL_CMD='python -m lighteval' \
 
 Repeat evaluation on the other three domains to obtain the cross-task transfer table.
 
-### 3. Parameter updates reveal the mechanism
+### 3. 🧭 Parameter updates reveal the mechanism
 
 For each task, we measure update magnitude and pairwise cosine similarity. SFT produces large, dense, overlapping updates; RL produces much smaller and sparser updates whose cross-task directions are close to orthogonal. The public utilities support both parameterizations:
 
@@ -58,7 +58,7 @@ python -m parallel_rl.analyze_lora --adapters outputs/math_rl/lora_adapter outpu
 
 The JSON reports update norms and pairwise cosine similarities; pass SFT and RL checkpoints together to reproduce the contrast.
 
-### 4. Gradient and score-function analysis explains the difference
+### 4. 📐 Gradient and score-function analysis explains the difference
 
 SFT is off-policy and follows an external expert distribution. RL is on-policy and weights sampled responses with an advantage. The paper's theoretical decomposition argues that SFT interference is norm-limited, while RL interference is variance-limited by within-prompt rollout variation. `parallel_rl.score_function_stats` summarizes saved per-rollout score/gradient vectors through score norms, residual norms, and cross-group cosine similarity.
 
@@ -71,7 +71,7 @@ python -m parallel_rl.score_function_stats --input analysis/score_functions.npz 
 
 The result is a compact numerical check of the quantities used in the theoretical discussion.
 
-### 5. A final application: Parallel-RL
+### 5. 🚀 A final application: Parallel-RL
 
 The preceding analysis suggests one practical use: if task-specific RL updates occupy nearly orthogonal subspaces, train tasks independently and merge their updates:
 
