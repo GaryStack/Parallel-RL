@@ -1,0 +1,13 @@
+table,base_model,parameterization,paradigm,method,math500,science_mmlu,logic_kk,code_lcb,average_gain,retention
+table1,DeepSeek-R1-Distill-Qwen-1.5B,full_parameter,mixed_data,SFT,84.6,38.9,34.0,16.0,,
+table1,DeepSeek-R1-Distill-Qwen-1.5B,full_parameter,multi_stage,SFT,78.2,31.1,9.0,14.3,,
+table1,DeepSeek-R1-Distill-Qwen-1.5B,full_parameter,mixed_data,RL,85.2,43.2,37.0,15.7,,
+table1,DeepSeek-R1-Distill-Qwen-1.5B,full_parameter,multi_stage,RL,86.6,49.3,43.0,17.3,,
+table3,,LoRA,SFT,score_function_cosine,,~1e-1,,, ,
+table3,,LoRA,RL,score_function_cosine,,~1e-3,,, ,
+table3,,LoRA,SFT,score_function_norm,,~7.1,,, ,
+table3,,LoRA,RL,score_function_residual_norm,,~1e-2,,, ,
+table4,DeepSeek-R1-Distill-Qwen-1.5B,full_parameter,parallel,Naive Parallel-RL (sum),86.4,48.0,39.0,18.4,6.6,94.2
+table4,DeepSeek-R1-Distill-Qwen-1.5B,full_parameter,parallel,TIES Parallel-RL,87.6,49.2,43.0,19.7,8.0,97.4
+table4,DeepSeek-R1-Distill-Qwen-1.5B,full_parameter,parallel,Adapted Parallel-RL,88.6,50.9,49.0,22.5,10.7,103.2
+table5,DeepSeek-R1-Distill-Qwen-1.5B,full_parameter,parallel,Parallel-RL ablation average drop,,,-7.1,,,

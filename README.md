@@ -1,101 +1,159 @@
-# Parallel-RL
+# SFT Conflicts, RL Coexists
 
-> **SFT Conflicts, RL Coexists** — a study of why multi-stage SFT interferes across reasoning tasks while RL updates can coexist.
+> A theoretical and empirical analysis of multi-task learning paradigms for LLM reasoning, followed by the Parallel-RL framework.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#installation)
 [![License](https://img.shields.io/badge/License-Apache--2.0-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-under%20review-orange.svg)](#release-status)
 
-This repository contains the concise research code for **Parallel-RL**, a decoupled post-training paradigm for multi-task LLM reasoning. The accompanying manuscript is available [here](paper/parallel_rl_preprint.pdf).
+This repository accompanies the submitted manuscript [**SFT Conflicts, RL Coexists**](paper/parallel_rl_preprint.pdf). The work is an analysis-to-method study: it first identifies a difference between SFT and RL in multi-task training, explains that difference empirically and theoretically, and then derives **Parallel-RL** as a natural application of the analysis.
 
-## Idea in one minute
+## The paper's argument
 
-For math, science, code, and logic, we independently train one RL policy per task and obtain task updates $\Delta W_i$. Because the RL updates are sparse and approximately orthogonal, we merge them instead of sequentially optimizing one shared policy:
+The repository is organized around the paper's reasoning chain rather than around the final method alone.
 
-$$W_{\mathrm{parallel}} = W_{\mathrm{base}} + \mathcal{M}(\Delta W_1, \ldots, \Delta W_N).$$
+### 1. Multi-task training paradigms behave differently
 
-In the paper, direct summation retains most single-task gains; TIES/SVD merging and a small post-merge adaptation set improve retention further. This repository provides the minimal training launchers, LoRA merging utility, and update-similarity analysis used for the study.
+We compare **mixed-data** training (one dataset combining tasks) with **multi-stage** training (one task at a time). In the paper's four-domain setup—math, science, code, and logic—multi-stage SFT suffers a large performance collapse, while multi-stage RL remains stable and improves cumulatively.
 
-## Quick start
+### 2. Single-task training transfers differently
 
-The experiments use [VERL](https://github.com/volcengine/verl) for GRPO training. Install a VERL version compatible with its `v0.4` configuration API, then install the small utilities in this repository:
+We train on one domain and evaluate on all domains. SFT improves its target task but often damages untrained capabilities (**SFT conflicts**). RL improves the target while largely preserving or improving the others (**RL coexists**). This is the behavioral pre-experiment that motivates the rest of the paper.
 
-```bash
-git clone <YOUR-REPOSITORY-URL> Parallel-RL
-cd Parallel-RL
-pip install -r requirements.txt
-# Install VERL separately following its official installation guide.
+### 3. Parameter updates reveal the mechanism
+
+For each task, we measure update magnitude and pairwise cosine similarity. SFT produces large, dense, overlapping updates; RL produces much smaller and sparser updates whose cross-task directions are close to orthogonal. The public utilities support both parameterizations:
+
+- LoRA: reconstruct `scale * B @ A` from PEFT adapters with `parallel_rl.analyze_lora`.
+- Full parameter: subtract the same base checkpoint from task checkpoints with `parallel_rl.analyze_full`.
+
+### 4. Gradient and score-function analysis explains the difference
+
+SFT is off-policy and follows an external expert distribution. RL is on-policy and weights sampled responses with an advantage. The paper's theoretical decomposition argues that SFT interference is norm-limited, while RL interference is variance-limited by within-prompt rollout variation. `parallel_rl.score_function_stats` summarizes saved per-rollout score/gradient vectors through score norms, residual norms, and cross-group cosine similarity.
+
+### 5. Parallel-RL follows naturally
+
+If task-specific RL updates occupy nearly orthogonal subspaces, train tasks independently and merge their updates:
+
+$$W_{\mathrm{final}} = W_{\mathrm{base}} + \mathcal{M}(\Delta W_1, \ldots, \Delta W_N).$$
+
+The release supports sum/mean/TIES/SVD merging for both LoRA and full-parameter Hugging Face checkpoints. Adapted Parallel-RL is represented by a short post-merge training stage using approximately 5% of the original data.
+
+## Repository map
+
+```text
+paper/                         Submitted manuscript
+data/README.md                 Four tasks, sources, schema, and data layout
+configs/                       Shared defaults and experiment matrix
+scripts/train/                 LoRA/full-parameter training entry points
+scripts/eval/                  External evaluator wrapper
+scripts/analysis/              Analysis examples and input conventions
+docs/                          Reproducibility, analysis, and evaluation notes
+src/parallel_rl/               Merge, geometry, and score-statistics utilities
+results/                       Small paper summaries, not raw model outputs
+assets/                        Lightweight figures and numeric artifacts
 ```
 
-Prepare one VERL-format parquet dataset for each task and point the launchers to them:
+The original working archive contained a full VERL checkout, LLaMA-Factory checkout, dated experiments, datasets, checkpoints, W&B runs, and exploratory notebooks. Those are not copied wholesale: VERL and evaluators remain external dependencies, data/checkpoint licenses remain with their sources, and machine-specific scripts are replaced by clean entry points.
+
+## Installation
+
+```bash
+git clone https://github.com/GaryStack/Parallel-RL.git
+cd Parallel-RL
+pip install -r requirements.txt
+```
+
+Install [VERL](https://github.com/volcengine/verl) separately using the CUDA/vLLM combination appropriate for your machine. The launchers target the VERL `main_ppo`/GRPO configuration API; exact framework versions should be recorded in your experiment manifest.
+
+## Data and task setup
+
+The paper uses DeepScaleR-Preview (math), AM-Thinking-v1-Distilled (science), DeepCoder-Preview (code), and a Knights-and-Knaves subset following Logic-RL (logic). Evaluations use MATH500/AIME2025, selected science MMLU subjects/GPQA-Diamond, LiveCodeBench, and Knights-and-Knaves. See [data/README.md](data/README.md) for the expected parquet layout. No training or evaluation data is redistributed.
 
 ```bash
 export MODEL_PATH=/path/to/DeepSeek-R1-Distill-Qwen-1.5B
 export DATA_ROOT=/path/to/parquet-data
 export OUTPUT_ROOT=$PWD/outputs
-
-# One job per task; assign non-overlapping GPUs in a cluster launcher.
-CUDA_VISIBLE_DEVICES=0,1 bash scripts/train_task.sh math
-CUDA_VISIBLE_DEVICES=2,3 bash scripts/train_task.sh code
-CUDA_VISIBLE_DEVICES=4,5 bash scripts/train_task.sh logic
 ```
 
-After each run, export its LoRA adapter from the VERL checkpoint (for example, `.../actor/hf/lora_adapter/`). Merge the adapters:
+## Training examples
+
+The Appendix A defaults are GRPO, learning rate `3e-6`, temperature `0.6`, top-p `0.95`, 16 rollouts, maximum response length 8192, and (for LoRA) rank 64/alpha 32.
+
+Single-task LoRA:
 
 ```bash
-python -m parallel_rl.merge_lora \
-  --adapters outputs/math/lora_adapter outputs/code/lora_adapter outputs/logic/lora_adapter \
-  --output outputs/parallel_rl_adapter \
-  --method sum
+TASK=math bash scripts/train/run_strategy.sh single_task lora
 ```
 
-For a full experiment, launch all compatible tasks independently, merge their updates, and optionally adapt the merged policy on a small mixed subset. `scripts/train_task.sh` deliberately keeps every machine-specific path in environment variables rather than hard-coding local paths.
+Single-task full parameter:
 
-## What is included
-
-```text
-configs/                  Paper-aligned GRPO defaults and task data conventions
-scripts/train_task.sh     Reproducible single-task GRPO launcher
-src/parallel_rl/
-  merge_lora.py           Sum, mean, TIES, and rank-truncated SVD LoRA merging
-  analyze_lora.py         Cosine similarity / norm analysis of task updates
-assets/                   Lightweight paper figures and numeric summaries
-paper/                    Submitted manuscript
+```bash
+N_GPUS=8 TASK=math bash scripts/train/run_strategy.sh single_task full
 ```
 
-The original archive also contained a full VERL checkout, dataset copies, evaluation outputs, W&B artifacts, bytecode, and exploratory scripts. Those are intentionally excluded here: VERL is an external dependency; datasets and checkpoints should be obtained from their original sources; generated artifacts do not belong in a clean release.
+The conceptual comparisons are represented by the same entry point:
 
-## Training protocol
+```bash
+bash scripts/train/run_strategy.sh mixed_data lora
+bash scripts/train/run_strategy.sh multi_stage lora
+bash scripts/train/run_strategy.sh parallel lora
+bash scripts/train/run_strategy.sh adapted lora
+```
 
-Unless stated otherwise, the paper uses DeepSeek-R1-Distill-Qwen-1.5B/7B, GRPO, learning rate $3\times10^{-6}$, temperature 0.6, top-p 0.95, 16 rollouts per prompt, LoRA rank 64 with alpha 32, and no KL penalty. The main tasks are:
+These last four commands print the exact experiment contract rather than guessing a dataset merge or cluster topology. Use [configs/experiment_matrix.yaml](configs/experiment_matrix.yaml) to instantiate them for your data and GPU allocation.
 
-| Task | Training source | Evaluation |
-| --- | --- | --- |
-| Math | DeepScaleR-Preview subset | MATH500, AIME2025 |
-| Science | AM-Thinking-v1-Distilled science subset | MMLU science, GPQA-Diamond |
-| Code | DeepCoder-Preview subset | LiveCodeBench |
-| Logic | Knights-and-Knaves subset | Knights-and-Knaves |
+## Update analysis and merging
 
-Dataset licenses and terms apply. This repository intentionally does not redistribute any training or evaluation data.
-
-## Analyze update geometry
-
-The following command reproduces the central adapter-level diagnostic: it computes the LoRA updates `B @ A`, their norms, and pairwise cosine similarities.
+LoRA analysis and merging:
 
 ```bash
 python -m parallel_rl.analyze_lora \
-  --adapters outputs/math/lora_adapter outputs/code/lora_adapter outputs/logic/lora_adapter \
-  --names math code logic \
-  --output analysis/task_updates.json
+  --adapters outputs/math/lora_adapter outputs/code/lora_adapter \
+  --names math_rl code_rl --output analysis/lora_geometry.json
+
+python -m parallel_rl.merge_lora \
+  --adapters outputs/math/lora_adapter outputs/code/lora_adapter \
+  --output outputs/parallel_rl_adapter --method sum
 ```
 
-## Release status
+Full-parameter analysis and merging:
 
-The concise code for adapter merging and update analysis is available now. The following are being prepared and will be added without changing the public API:
+```bash
+python -m parallel_rl.analyze_full \
+  --base "$MODEL_PATH" --models outputs/math_rl outputs/code_rl \
+  --names math_rl code_rl --output analysis/full_geometry.json
 
-- Science-task verifier packaging and data-preparation recipe
-- End-to-end evaluation wrappers and trained checkpoints
-- Full-parameter merge implementation and exact data manifests
+python -m parallel_rl.merge_full \
+  --base "$MODEL_PATH" --models outputs/math_rl outputs/code_rl \
+  --output outputs/parallel_rl_full --method sum
+```
+
+For the theoretical analysis, save an `.npz` containing `gradients` (`[samples, dimensions]`) and `group_ids`, then run:
+
+```bash
+python -m parallel_rl.score_function_stats \
+  --input analysis/score_functions.npz --output analysis/score_stats.json
+```
+
+## Evaluation examples
+
+Evaluation is intentionally delegated to the official task tools. For example:
+
+```bash
+MODEL_PATH=outputs/parallel_rl_full \
+EVAL_TASK=math500 \
+EVAL_CMD='python -m lighteval' \
+bash scripts/eval/evaluate_task.sh
+```
+
+Keep temperature `0.6`, top-p `0.95`, and generation length consistent across base, single-task, mixed-data, multi-stage, and Parallel-RL models. For pass@k, generate multiple independent samples; do not compare pass@1 with the paper's avg@16 metric. See [docs/evaluation.md](docs/evaluation.md).
+
+## Results and release status
+
+Selected values from the submitted tables are in [results/paper_summary.csv](results/paper_summary.csv), with provenance notes in [results/README.md](results/README.md). They are compact paper artifacts, not raw evaluator outputs.
+
+The public release includes reusable merging, geometry, score-statistics, training-launcher, and evaluation-wrapper code. The following remain follow-up packaging work: a self-contained science verifier, exact data manifests, distributed/sharded full-parameter streaming, and trained checkpoints. This distinction is tracked in [docs/reproducibility_map.md](docs/reproducibility_map.md).
 
 ## Citation
 
@@ -103,4 +161,4 @@ Citation information will be added after the paper is publicly available.
 
 ## Acknowledgements
 
-Our training implementation builds on [VERL](https://github.com/volcengine/verl). Please cite VERL when using its training framework.
+The training implementation builds on [VERL](https://github.com/volcengine/verl). Please cite VERL when using its framework.

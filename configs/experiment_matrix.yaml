@@ -1,0 +1,18 @@
+# Experiment matrix corresponding to Sections 2, 3, and 5 of the paper.
+# Paths are deliberately external; see data/README.md.
+base_model: DeepSeek-R1-Distill-Qwen-1.5B
+tasks: [math, science, code, logic]
+task_order: [math, science, code, logic]
+algorithms: [sft, grpo]
+parameterizations: [full_parameter, lora]
+training_paradigms:
+  - mixed_data
+  - multi_stage
+  - single_task
+  - parallel
+parallel_merge_methods: [sum, mean, ties, svd, adapted]
+evaluation:
+  math: [math500, aime2025]
+  science: [mmlu_science, gpqa_diamond]
+  code: [livecodebench]
+  logic: [knights_and_knaves]
