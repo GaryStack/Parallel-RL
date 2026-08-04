@@ -1,16 +1,16 @@
 # SFT Conflicts, RL Coexists
 
-> A theoretical and empirical analysis of multi-task learning paradigms for LLM reasoning, followed by the Parallel-RL framework.
+> A complete analysis-to-method study of multi-task learning paradigms for LLM reasoning.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#installation)
 [![License](https://img.shields.io/badge/License-Apache--2.0-green.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-under%20review-orange.svg)](#release-status)
 
-This repository accompanies the submitted manuscript [**SFT Conflicts, RL Coexists**](paper/parallel_rl_preprint.pdf). The work is an analysis-to-method study: it first identifies a difference between SFT and RL in multi-task training, explains that difference empirically and theoretically, and then derives **Parallel-RL** as a natural application of the analysis.
+This repository accompanies the submitted manuscript [**SFT Conflicts, RL Coexists**](paper/parallel_rl_preprint.pdf). The central contribution is the complete chain of evidence and explanation—not a model-merging algorithm alone: we discover a training-paradigm mismatch, establish different cross-task generalization behavior, identify the update geometry, explain it through gradient and score-function analysis, derive theoretical interference bounds, and only then introduce **Parallel-RL** as a final application.
 
-## The paper's argument
+## Contributions at a glance
 
-The repository is organized around the paper's reasoning chain rather than around the final method alone.
+The repository is organized around this reasoning chain rather than around the final method alone:
 
 ### 1. Multi-task training paradigms behave differently
 
@@ -31,9 +31,9 @@ For each task, we measure update magnitude and pairwise cosine similarity. SFT p
 
 SFT is off-policy and follows an external expert distribution. RL is on-policy and weights sampled responses with an advantage. The paper's theoretical decomposition argues that SFT interference is norm-limited, while RL interference is variance-limited by within-prompt rollout variation. `parallel_rl.score_function_stats` summarizes saved per-rollout score/gradient vectors through score norms, residual norms, and cross-group cosine similarity.
 
-### 5. Parallel-RL follows naturally
+### 5. A final application: Parallel-RL
 
-If task-specific RL updates occupy nearly orthogonal subspaces, train tasks independently and merge their updates:
+The preceding analysis suggests one practical use: if task-specific RL updates occupy nearly orthogonal subspaces, train tasks independently and merge their updates:
 
 $$W_{\mathrm{final}} = W_{\mathrm{base}} + \mathcal{M}(\Delta W_1, \ldots, \Delta W_N).$$
 
