@@ -12,13 +12,35 @@ This repository accompanies the submitted manuscript [**SFT Conflicts, RL Coexis
 
 The repository is organized around this reasoning chain rather than around the final method alone:
 
+> **Preliminary release.** The entries below capture the intended end-to-end structure of the paper. Some environment-specific details, reward verifiers, and distributed execution paths still need refinement.
+
 ### 1. Multi-task training paradigms behave differently
 
 We compare **mixed-data** training (one dataset combining tasks) with **multi-stage** training (one task at a time). In the paper's four-domain setup—math, science, code, and logic—multi-stage SFT suffers a large performance collapse, while multi-stage RL remains stable and improves cumulatively.
 
+**Code entry:** `scripts/train/run_mixed_data.sh` and `scripts/train/run_stage_sequence.sh`.
+
+```bash
+PARAMETERIZATION=lora TRAIN_FILE=$DATA_ROOT/mixed/train.parquet \
+  VAL_FILE=$DATA_ROOT/mixed/validation.parquet REWARD_FILE=/path/to/reward.py \
+  MODEL_PATH=$MODEL_PATH bash scripts/train/run_mixed_data.sh
+```
+
+The output is a task-paradigm checkpoint to compare on the common evaluation suites.
+
 ### 2. Single-task training transfers differently
 
 We train on one domain and evaluate on all domains. SFT improves its target task but often damages untrained capabilities (**SFT conflicts**). RL improves the target while largely preserving or improving the others (**RL coexists**). This is the behavioral pre-experiment that motivates the rest of the paper.
+
+**Code entry:** `scripts/train/run_strategy.sh single_task` plus `scripts/eval/evaluate_task.sh`.
+
+```bash
+TASK=math bash scripts/train/run_strategy.sh single_task lora
+MODEL_PATH=outputs/math EVAL_TASK=math500 EVAL_CMD='python -m lighteval' \
+  bash scripts/eval/evaluate_task.sh
+```
+
+Repeat evaluation on the other three domains to obtain the cross-task transfer table.
 
 ### 3. Parameter updates reveal the mechanism
 
@@ -27,9 +49,27 @@ For each task, we measure update magnitude and pairwise cosine similarity. SFT p
 - LoRA: reconstruct `scale * B @ A` from PEFT adapters with `parallel_rl.analyze_lora`.
 - Full parameter: subtract the same base checkpoint from task checkpoints with `parallel_rl.analyze_full`.
 
+**Code example:**
+
+```bash
+python -m parallel_rl.analyze_lora --adapters outputs/math_rl/lora_adapter outputs/code_rl/lora_adapter \
+  --names math_rl code_rl --output analysis/rl_geometry.json
+```
+
+The JSON reports update norms and pairwise cosine similarities; pass SFT and RL checkpoints together to reproduce the contrast.
+
 ### 4. Gradient and score-function analysis explains the difference
 
 SFT is off-policy and follows an external expert distribution. RL is on-policy and weights sampled responses with an advantage. The paper's theoretical decomposition argues that SFT interference is norm-limited, while RL interference is variance-limited by within-prompt rollout variation. `parallel_rl.score_function_stats` summarizes saved per-rollout score/gradient vectors through score norms, residual norms, and cross-group cosine similarity.
+
+**Code example:** save an `.npz` with `gradients` and `group_ids`, then run:
+
+```bash
+python -m parallel_rl.score_function_stats --input analysis/score_functions.npz \
+  --output analysis/score_stats.json
+```
+
+The result is a compact numerical check of the quantities used in the theoretical discussion.
 
 ### 5. A final application: Parallel-RL
 
@@ -38,6 +78,15 @@ The preceding analysis suggests one practical use: if task-specific RL updates o
 $$W_{\mathrm{final}} = W_{\mathrm{base}} + \mathcal{M}(\Delta W_1, \ldots, \Delta W_N).$$
 
 The release supports sum/mean/TIES/SVD merging for both LoRA and full-parameter Hugging Face checkpoints. Adapted Parallel-RL is represented by a short post-merge training stage using approximately 5% of the original data.
+
+**Code example:**
+
+```bash
+python -m parallel_rl.merge_lora --adapters outputs/math_rl/lora_adapter outputs/code_rl/lora_adapter \
+  --output outputs/parallel_rl_adapter --method sum
+```
+
+For full-parameter checkpoints, use `parallel_rl.merge_full` with `--method sum`, `mean`, `ties`, or `svd`. Then run a short adaptation job on a 5% subset if evaluating Adapted Parallel-RL.
 
 ## Repository map
 
